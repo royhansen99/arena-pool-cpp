@@ -89,41 +89,41 @@ __Smaller numbers is better!__
 
 ```
 Benchmarking 10M int allocations with a single cheap reset
-apc::arena              insert:   0.72 ns  reset:   0.00 ns
-apc::pool (reserve)     insert:   1.83 ns  reset:   0.69 ns
-apc::pool (dynamic)     insert:   5.07 ns  reset:   1.21 ns
-apc::vector (reserve)   insert:   0.73 ns  reset:   0.00 ns
-apc::vector (dynamic)   insert:   0.89 ns  reset:   0.00 ns
-apc::hashmap (reserve)  insert:  52.82 ns  reset:   0.78 ns
-apc::hashmap (dynamic)  insert:  62.04 ns  reset:   0.97 ns
-apc::treemap (reserve)  insert:   8.28 ns  reset:   0.80 ns
-apc::treemap (dynamic)  insert:  13.32 ns  reset:   1.71 ns
-pmr::vector (reserve)   insert:   0.72 ns  reset:   0.00 ns
-pmr::vector (dynamic)   insert:   1.32 ns  reset:   0.00 ns
-std::vector (reserve)   insert:   0.51 ns  reset:   0.00 ns
-std::vector (dynamic)   insert:   0.98 ns  reset:   0.00 ns
-std::list (dynamic)     insert:  10.33 ns  reset:  10.70 ns
-std::map (dynamic)      insert:  52.76 ns  reset:  16.96 ns
+apc::arena              insert:   1.99 ns  reset:   0.00 ns
+apc::pool (reserve)     insert:   6.85 ns  reset:   2.78 ns
+apc::pool (dynamic)     insert:  10.17 ns  reset:   4.65 ns
+apc::vector (reserve)   insert:   4.86 ns  reset:   0.00 ns
+apc::vector (dynamic)   insert:   5.13 ns  reset:   0.00 ns
+apc::hashmap (reserve)  insert: 281.65 ns  reset:   5.34 ns
+apc::hashmap (dynamic)  insert: 309.72 ns  reset:   4.22 ns
+apc::treemap (reserve)  insert:  39.39 ns  reset:   2.74 ns
+apc::treemap (dynamic)  insert:  43.72 ns  reset:   5.46 ns
+pmr::vector (reserve)   insert:  41.70 ns  reset:   3.46 ns
+pmr::vector (dynamic)   insert:  51.99 ns  reset:   3.45 ns
+std::vector (reserve)   insert:  39.39 ns  reset:   3.45 ns
+std::vector (dynamic)   insert:  39.70 ns  reset:   3.45 ns
+std::list (dynamic)     insert:  35.95 ns  reset:  20.69 ns
+std::map (dynamic)      insert: 602.66 ns  reset:  28.83 ns
 ```
 
 
 ```
 Benchmarking 100K int allocations with individual expensive erase
 apc::arena              (individual erase not supported)
-apc::pool (reserve)     insert:   1.15 ns  erase:   0.44 ns
-apc::pool (dynamic)     insert:   3.65 ns  erase:   0.53 ns
-apc::vector (reserve)   insert:   0.70 ns  erase: 3343.67 ns
-apc::vector (dynamic)   insert:   1.22 ns  erase: 3346.95 ns
-apc::hashmap (reserve)  insert:  14.73 ns  erase:  15.71 ns
-apc::hashmap (dynamic)  insert:  21.56 ns  erase:  12.13 ns
-apc::treemap (reserve)  insert:   7.45 ns  erase:  17.34 ns
-apc::treemap (dynamic)  insert:   9.64 ns  erase:  18.79 ns
-pmr::vector (reserve)   insert:   0.73 ns  erase: 3350.74 ns
-pmr::vector (dynamic)   insert:   1.82 ns  erase: 3354.85 ns
-std::vector (reserve)   insert:   0.72 ns  erase: 3343.66 ns
-std::vector (dynamic)   insert:   0.79 ns  erase: 3345.92 ns
-std::list (dynamic)     insert:   9.24 ns  erase:  11.14 ns
-std::map (dynamic)      insert:  32.15 ns  erase:  19.84 ns
+apc::pool (reserve)     insert:   6.43 ns  erase:   2.75 ns
+apc::pool (dynamic)     insert:   9.82 ns  erase:   3.55 ns
+apc::vector (reserve)   insert:   4.80 ns  erase: 3398.92 ns
+apc::vector (dynamic)   insert:   5.50 ns  erase: 3373.85 ns
+apc::hashmap (reserve)  insert: 122.52 ns  erase:  87.72 ns
+apc::hashmap (dynamic)  insert: 193.22 ns  erase:  88.00 ns
+apc::treemap (reserve)  insert:  36.53 ns  erase:  97.73 ns
+apc::treemap (dynamic)  insert:  41.60 ns  erase:  96.44 ns
+pmr::vector (reserve)   insert:  42.01 ns  erase: 3464.60 ns
+pmr::vector (dynamic)   insert:  50.98 ns  erase: 3465.47 ns
+std::vector (reserve)   insert:  39.82 ns  erase: 3480.37 ns
+std::vector (dynamic)   insert:  43.80 ns  erase: 3457.10 ns
+std::list (dynamic)     insert:  37.09 ns  erase:  23.48 ns
+std::map (dynamic)      insert: 490.14 ns  erase: 119.30 ns
 ```
 
 
@@ -131,11 +131,11 @@ std::map (dynamic)      insert:  32.15 ns  erase:  19.84 ns
 Benchmarking 3M lookups/find across 10M int keys
 apc::pool    (too slow)
 apc::vector  (too slow)
-apc::hashmap find:   5.41 ns
-apc::treemap find:  16.44 ns
+apc::hashmap find:  37.51 ns
+apc::treemap find:  42.18 ns
 std::vector  (too slow)
 std::list    (too slow)
-std::map     find:  10.15 ns
+std::map     find: 109.36 ns
 ```
 
 
@@ -143,11 +143,11 @@ std::map     find:  10.15 ns
 Benchmarking 3M lookups/find across 10M string keys
 apc::pool    (too slow)
 apc::vector  (too slow)
-apc::hashmap find:  55.80 ns
-apc::treemap find:  72.10 ns
+apc::hashmap find:  91.44 ns
+apc::treemap find: 107.09 ns
 std::vector  (too slow)
 std::list    (too slow)
-std::map     find:  69.19 ns
+std::map     find: 207.16 ns
 ```
 
 
