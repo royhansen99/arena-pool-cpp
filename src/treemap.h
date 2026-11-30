@@ -72,8 +72,6 @@ class treemap;
     void left_rotate(treemap_node<T, K>* x) { \
       auto* y = x->right; \
       \
-      if(y == nullptr) return; \
-      \
       x->right = y->left; \
       \
       if(y->left != nullptr) y->left->parent = x; \
@@ -91,8 +89,6 @@ class treemap;
     void right_rotate(treemap_node<T, K>* x) { \
       auto* y = x->left; \
       \
-      if(y == nullptr) return; \
-      \
       x->left = y->right; \
       \
       if(y->right != nullptr) y->right->parent = x; \
@@ -108,10 +104,8 @@ class treemap;
     } \
     \
     void insert_fixup(treemap_node<T, K>* z) { \
-      if(z->parent == nullptr) return; \
-      \
-      while(z != nullptr && z->parent != nullptr && z->parent->is_red) { \
-        if(z->parent->parent != nullptr && z->parent == z->parent->parent->left) { \
+      while(z->parent != nullptr && z->parent->is_red) { \
+        if(z->parent == z->parent->parent->left) { \
           auto* y = z->parent->parent->right; \
           \
           if(y != nullptr && y->is_red) { \
@@ -129,10 +123,11 @@ class treemap;
             z->parent->parent->is_red = true; \
             \
             right_rotate(z->parent->parent); \
+            \
+            return; \
           } \
         } else  { \
-          auto* y = z->parent->parent != nullptr ? \
-            z->parent->parent->left : nullptr; \
+          auto* y = z->parent->parent->left; \
           \
           if(y != nullptr && y->is_red) { \
             z->parent->is_red = false; \
@@ -148,11 +143,11 @@ class treemap;
             \
             z->parent->is_red = false; \
             \
-            if(z->parent->parent != nullptr) { \
-              z->parent->parent->is_red = true; \
-              \
-              left_rotate(z->parent->parent); \
-            } \
+            z->parent->parent->is_red = true; \
+            \
+            left_rotate(z->parent->parent); \
+            \
+            return; \
           } \
         } \
       } \
@@ -173,7 +168,7 @@ class treemap;
         if(x_is_left) { \
           auto* w = p->right; \
           \
-          if(w != nullptr && w->is_red) { \
+          if(w->is_red) { \
             w->is_red = false; \
             p->is_red = true; \
             \
@@ -183,19 +178,16 @@ class treemap;
           } \
           \
           if( \
-            w != nullptr \
-            && (w->left == nullptr || !w->left->is_red) \
-            && (w->right == nullptr || !w->right->is_red) \
+            (w->left == nullptr || !w->left->is_red) && \
+            (w->right == nullptr || !w->right->is_red) \
           ) { \
             w->is_red = true; \
             x = p; \
-            p = p->parent; \
+            p = x->parent; \
+            x_is_left = p != nullptr && p->left == x; \
           } else { \
-            if( \
-              w != nullptr \
-              && (w->right == nullptr || !w->right->is_red) \
-            ) { \
-              if(w->left != nullptr) w->left->is_red = false; \
+            if(w->right == nullptr || !w->right->is_red) { \
+              w->left->is_red = false; \
               \
               w->is_red = true; \
               \
@@ -204,43 +196,39 @@ class treemap;
               w = p->right; \
             } \
             \
-            if(w != nullptr) w->is_red = p->is_red; \
+            w->is_red = p->is_red; \
             \
             p->is_red = false; \
             \
-            if(w != nullptr && w->right != nullptr) \
-              w->right->is_red = false; \
+            w->right->is_red = false; \
             \
             left_rotate(p); \
             \
-            x = root; \
+            return; \
           } \
         } else { \
           auto* w = p->left; \
           \
-          if(w != nullptr && w->is_red) { \
+          if(w->is_red) { \
             w->is_red = false; \
             p->is_red = true; \
             \
             right_rotate(p); \
             \
-            w = p->right; \
+            w = p->left; \
           } \
           \
           if( \
-            w != nullptr \
-            && (w->left == nullptr || !w->left->is_red) \
-            && (w->right == nullptr || !w->right->is_red) \
+            (w->left == nullptr || !w->left->is_red) && \
+            (w->right == nullptr || !w->right->is_red) \
           ) { \
             w->is_red = true; \
             x = p; \
-            p = p->parent; \
+            p = x->parent; \
+            x_is_left = p != nullptr && p->left == x; \
           } else { \
-            if( \
-              w != nullptr \
-              && (w->left == nullptr || !w->left->is_red) \
-            ) { \
-              if(w->right != nullptr) w->right->is_red = false; \
+            if(w->left == nullptr || !w->left->is_red) { \
+              w->right->is_red = false; \
               \
               w->is_red = true; \
               \
@@ -249,19 +237,19 @@ class treemap;
               w = p->left; \
             } \
             \
-            if(w != nullptr) w->is_red = p->is_red; \
+            w->is_red = p->is_red; \
             \
             p->is_red = false; \
             \
-            if(w != nullptr && w->left != nullptr) \
-              w->left->is_red = false; \
+            w->left->is_red = false; \
             \
             right_rotate(p); \
             \
-            x = root; \
+            return; \
           } \
         } \
       } \
+      if(x != nullptr) x->is_red = false; \
     } \
     \
     static treemap_node<T, K>* tree_minimum(treemap_node<T, K>* x) { \
@@ -559,33 +547,28 @@ class treemap;
       treemap_node<T, K>* x_parent = nullptr; \
       bool x_is_left; \
       \
-      if(z->left == nullptr) { \
-        x = z->right; \
-        x_parent = z; \
-        x_is_left = false; \
+      if(z->left == nullptr || z->right == nullptr) { \
+        x = z->left == nullptr ? z->right : z->left; \
+        x_parent = z->parent; \
+        x_is_left = x_parent != nullptr && x_parent->left == z; \
         \
-        transplant(z, z->right); \
-      } else if(z->right == nullptr) { \
-        x = z->left; \
-        x_parent = z; \
-        x_is_left = true; \
-        \
-        transplant(z, z->left); \
+        transplant(z, x); \
       } else { \
         y = tree_minimum(z->right); \
         y_original_is_red = y->is_red; \
         \
         x = y->right; \
-        x_parent = y; \
-        x_is_left = false; \
         \
         if(y != z->right) { \
-          transplant(y, y->right); \
+          x_parent = y->parent; \
+          x_is_left = true; \
+          transplant(y, x); \
           \
           y->right = z->right; \
           y->right->parent = y; \
-        } else if(x != nullptr && x->parent != nullptr) { \
-          x->parent = y; \
+        } else { \
+          x_parent = y; \
+          x_is_left = false; \
         } \
         \
         transplant(z, y); \

@@ -589,7 +589,30 @@ int main() {
       assert(*map.find(key) == i);
     }
 
+    assert(map.used() == 10000);
     test_treemap_integrity(map.get_root());
+
+    // [range-from, range-to, remaining-after-erase]
+    int erase_ranges[][3] = {
+      { 3000, 6000, 7000 }, // erase from middle
+      { 0, 3000, 4000 }, // erase from beginning
+      { 6010, 10000, 10 }, // erase from end
+      { 6000, 6010, 0 }, // erase final remainder
+    };
+
+    for(int x = 0; x < 4; x++) {
+      for (int i = erase_ranges[x][0]; i < erase_ranges[x][1]; ++i) {
+        snprintf(num, 10, "%d", i);
+
+        key = "key#";
+        key += num;
+
+        map.erase(key);
+      }
+
+      assert(map.used() == erase_ranges[x][2]);
+      test_treemap_integrity(map.get_root());
+    }
   }
 
   return 0;
