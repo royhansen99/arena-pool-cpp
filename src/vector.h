@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <type_traits>
 #include <utility>
+#include <cstring>
 #include <new>
 
 #ifdef APC_VECTOR_INTEROP 
