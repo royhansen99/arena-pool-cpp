@@ -40,7 +40,7 @@ static void __str_qsort_swap(T* a, T* b) {
 
 template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
 static int __str_qsort_partition(T* list, int low, int high,
-  COMPARE cmp)
+  COMPARE& cmp)
 {
   auto& pivot = list[low];
   int i = low;

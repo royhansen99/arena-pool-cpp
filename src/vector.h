@@ -43,7 +43,7 @@ static void __vector_qsort_swap(T* a, T* b) {
 
 template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
 static int __vector_qsort_partition(T* list, int low, int high,
-  COMPARE cmp)
+  COMPARE& cmp)
 {
   auto& pivot = list[low];
   int i = low;
@@ -67,7 +67,7 @@ static int __vector_qsort_partition(T* list, int low, int high,
 }
 
 template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
-static void __vector_qsort(T* list, int low, int high, COMPARE cmp) {
+static void __vector_qsort(T* list, int low, int high, COMPARE& cmp) {
   if (low < high) {
     // call partition function to find Partition Index
     int pi = __vector_qsort_partition<T, FORCE_TRIVIAL_COPY>(list, low, high, cmp);
