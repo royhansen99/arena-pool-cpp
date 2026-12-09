@@ -21,6 +21,61 @@
 
 namespace apc {
 
+template <typename T, bool FORCE_TRIVIAL_COPY> 
+static void __str_qsort_swap(T* a, T* b) {
+  T tmp;
+
+  if(std::is_trivially_copyable<T>::value ||
+    FORCE_TRIVIAL_COPY)
+  {
+    memcpy(&tmp, a, sizeof(T)); 
+    memcpy(a, b, sizeof(T));
+    memcpy(b, &tmp, sizeof(T));
+  } else {
+    tmp = std::move(*a);
+    *a = std::move(*b);
+    *b = std::move(tmp);
+  }
+}
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
+static int __str_qsort_partition(T* list, int low, int high,
+  COMPARE cmp)
+{
+  auto& pivot = list[low];
+  int i = low;
+  int j = high;
+
+  while (i < j) {
+      // Find the first element greater than
+      // the pivot (from starting)
+      while ((cmp(list[i], pivot) || !cmp(pivot, list[i])) && i <= high - 1) i++;
+
+      // Find the first element smaller than
+      // the pivot (from last)
+      while (cmp(pivot, list[j]) && j >= low + 1) j--;
+
+      if (i < j) __str_qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[i], &list[j]);
+  }
+
+  __str_qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[low], &list[j]);
+
+  return j;
+}
+
+template <typename T, typename COMPARE> 
+static void __str_qsort(T* list, int low, int high, COMPARE cmp) {
+  if (low < high) {
+    // call partition function to find Partition Index
+    int pi = __str_qsort_partition<T, false>(list, low, high, cmp);
+
+    // Recursively call quickSort() for left and right
+    // half based on Partition Index
+    __str_qsort(list, low, pi - 1, cmp);
+    __str_qsort(list, pi + 1, high, cmp);
+  }
+}
+
 // Yes, the two macros used in this file are not pretty, no doubt about that.
 //
 // Using a base class with virtual methods would be much nicer, however there
@@ -244,6 +299,16 @@ namespace apc {
     \
     _used = remaining; \
     \
+    return *this; \
+  } \
+  \
+  A& sort() { \
+    if(_used) __str_qsort(buffer, 0, _used - 1, std::less<char>()); \
+    return *this; \
+  } \
+  \
+  A& rsort() { \
+    if(_used) __str_qsort(buffer, 0, _used - 1, std::greater<char>()); \
     return *this; \
   } \
   \

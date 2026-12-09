@@ -371,4 +371,17 @@ int main() {
       third == test && second_ptr == third.c_str() &&
       second_used == third.used());
   }
+
+  // ------------------------------------------------------------------
+  // Sorting
+  // ------------------------------------------------------------------
+  {
+    apc::str value = "gfadbce";
+
+    value.sort();
+    assert(value == "abcdefg");
+
+    value.rsort();
+    assert(value == "gfedcba");
+  }
 }

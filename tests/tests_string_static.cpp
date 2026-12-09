@@ -154,4 +154,17 @@ int main() {
       str256 == "hello!"
     );
   }
+
+  // ------------------------------------------------------------------
+  // Sorting
+  // ------------------------------------------------------------------
+  {
+    apc::str32 value = "gfadbce";
+
+    value.sort();
+    assert(value == "abcdefg");
+
+    value.rsort();
+    assert(value == "gfedcba");
+  }
 }
