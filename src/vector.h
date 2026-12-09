@@ -25,7 +25,7 @@
 namespace apc {
 
 template <typename T, bool FORCE_TRIVIAL_COPY> 
-static void __qsort_swap(T* a, T* b) {
+static void __vector_qsort_swap(T* a, T* b) {
   T tmp;
 
   if(std::is_trivially_copyable<T>::value ||
@@ -42,7 +42,7 @@ static void __qsort_swap(T* a, T* b) {
 }
 
 template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
-static int __qsort_partition(T* list, int low, int high,
+static int __vector_qsort_partition(T* list, int low, int high,
   COMPARE cmp)
 {
   auto& pivot = list[low];
@@ -58,24 +58,24 @@ static int __qsort_partition(T* list, int low, int high,
       // the pivot (from last)
       while (cmp(pivot, list[j]) && j >= low + 1) j--;
 
-      if (i < j) __qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[i], &list[j]);
+      if (i < j) __vector_qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[i], &list[j]);
   }
 
-  __qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[low], &list[j]);
+  __vector_qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[low], &list[j]);
 
   return j;
 }
 
 template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
-static void __qsort(T* list, int low, int high, COMPARE cmp) {
+static void __vector_qsort(T* list, int low, int high, COMPARE cmp) {
   if (low < high) {
     // call partition function to find Partition Index
-    int pi = __qsort_partition<T, FORCE_TRIVIAL_COPY>(list, low, high, cmp);
+    int pi = __vector_qsort_partition<T, FORCE_TRIVIAL_COPY>(list, low, high, cmp);
 
     // Recursively call quickSort() for left and right
     // half based on Partition Index
-    __qsort<T, FORCE_TRIVIAL_COPY>(list, low, pi - 1, cmp);
-    __qsort<T, FORCE_TRIVIAL_COPY>(list, pi + 1, high, cmp);
+    __vector_qsort<T, FORCE_TRIVIAL_COPY>(list, low, pi - 1, cmp);
+    __vector_qsort<T, FORCE_TRIVIAL_COPY>(list, pi + 1, high, cmp);
   }
 }
 
@@ -415,7 +415,7 @@ public:
   template <typename COMPARE = std::less<T>>
   void sort(COMPARE cmp = COMPARE()) {
     if(this->next != this->buffer)
-      __qsort<T, FORCE_TRIVIAL_COPY>(
+      __vector_qsort<T, FORCE_TRIVIAL_COPY>(
         this->buffer, 0, this->used() - 1,
         cmp); 
   }
