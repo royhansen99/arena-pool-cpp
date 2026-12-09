@@ -3,6 +3,7 @@
 #include "../src/arena.h"
 #define APC_VECTOR_INTEROP
 #include "../src/vector.h"
+#include "../src/string.h"
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -659,5 +660,93 @@ int main() {
       arr.used() == 3 &&
       arr[0] == 1 && arr[1] == 2
     );
+  }
+
+  // ------------------------------------------------------------------
+  // Sorting
+  // ------------------------------------------------------------------
+  {
+    apc::vector<int> numbers = {5,7,0,10,4,8,9,1,3,2,6};
+    apc::vector<int> arr = numbers;
+    std::string result;
+
+    {
+      arr.sort();
+
+      for(const auto& i : arr) {
+        if(result != "") result += ",";
+
+        result += std::to_string(i); 
+      }
+
+      assert(result == "0,1,2,3,4,5,6,7,8,9,10");
+    }
+
+    result = "";
+    arr = numbers;
+
+    {
+      arr.rsort();
+
+      for(const auto& i : arr) {
+        if(result != "") result += ",";
+
+        result += std::to_string(i); 
+      }
+
+      assert(result == "10,9,8,7,6,5,4,3,2,1,0");
+    }
+
+    result = "";
+    arr = numbers;
+
+    {
+      // User-defined comparator for custom sorting.
+      auto cmp = [](int& a, int& b) {
+        return a > b;
+      };
+
+      arr.sort(cmp);
+
+      for(const auto& i : arr) {
+        if(result != "") result += ",";
+
+        result += std::to_string(i); 
+      }
+
+      assert(result == "10,9,8,7,6,5,4,3,2,1,0");
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Sorting fixed apc::str 
+  // ------------------------------------------------------------------
+  {
+    // Specifying FORCE_TRIVIAL_COPY = true in template
+    // signature. Works without specifying this option
+    // too, but it will use slower RAII move
+    // when sorting.
+    apc::vector<apc::str16, true> list = {
+      "g", "a", "f", "d", "e", "c", "b"
+    };
+    apc::str result;
+    
+    {
+      list.sort();
+
+      for(auto& s : list) result += s;
+
+      assert(result == "abcdefg");
+    }
+
+    result = "";
+
+    {
+      list.rsort();
+
+      for(auto& s : list) result += s;
+
+      assert(result == "gfedcba");
+    }
   }
 }

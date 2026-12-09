@@ -16,12 +16,68 @@
 #include <utility>
 #include <cstring>
 #include <new>
+#include <functional>
 
 #ifdef APC_VECTOR_INTEROP 
 #include <vector>
 #endif
 
 namespace apc {
+
+template <typename T, bool FORCE_TRIVIAL_COPY> 
+static void __qsort_swap(T* a, T* b) {
+  T tmp;
+
+  if(std::is_trivially_copyable<T>::value ||
+    FORCE_TRIVIAL_COPY)
+  {
+    memcpy(&tmp, a, sizeof(T)); 
+    memcpy(a, b, sizeof(T));
+    memcpy(b, &tmp, sizeof(T));
+  } else {
+    tmp = std::move(*a);
+    *a = std::move(*b);
+    *b = std::move(tmp);
+  }
+}
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
+static int __qsort_partition(T* list, int low, int high,
+  COMPARE cmp)
+{
+  auto& pivot = list[low];
+  int i = low;
+  int j = high;
+
+  while (i < j) {
+      // Find the first element greater than
+      // the pivot (from starting)
+      while ((cmp(list[i], pivot) || !cmp(pivot, list[i])) && i <= high - 1) i++;
+
+      // Find the first element smaller than
+      // the pivot (from last)
+      while (cmp(pivot, list[j]) && j >= low + 1) j--;
+
+      if (i < j) __qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[i], &list[j]);
+  }
+
+  __qsort_swap<T, FORCE_TRIVIAL_COPY>(&list[low], &list[j]);
+
+  return j;
+}
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE> 
+static void __qsort(T* list, int low, int high, COMPARE cmp) {
+  if (low < high) {
+    // call partition function to find Partition Index
+    int pi = __qsort_partition<T, FORCE_TRIVIAL_COPY>(list, low, high, cmp);
+
+    // Recursively call quickSort() for left and right
+    // half based on Partition Index
+    __qsort<T, FORCE_TRIVIAL_COPY>(list, low, pi - 1, cmp);
+    __qsort<T, FORCE_TRIVIAL_COPY>(list, pi + 1, high, cmp);
+  }
+}
 
 template <typename T, bool FORCE_TRIVIAL_COPY = false>
 class ivector {
@@ -354,6 +410,18 @@ public:
     }
 
     next = buffer;
+  }
+
+  template <typename COMPARE = std::less<T>>
+  void sort(COMPARE cmp = COMPARE()) {
+    if(this->next != this->buffer)
+      __qsort<T, FORCE_TRIVIAL_COPY>(
+        this->buffer, 0, this->used() - 1,
+        cmp); 
+  }
+
+  void rsort() {
+    sort(std::greater<T>());
   }
 
   size_t used() const {
