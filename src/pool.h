@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstddef>
 #include <type_traits>
+#include <functional>
 #include <new>
 
 namespace apc {
@@ -24,6 +25,59 @@ struct pool_item {
   pool_item* prev; 
   T value;
 };
+
+template <typename T, typename Compare>
+static pool_item<T>* __pool_merge_sort_merge(pool_item<T>* a, pool_item<T>* b, Compare& cmp) {
+  pool_item<T>* head = nullptr;
+  pool_item<T>* prev = nullptr;
+  pool_item<T>** tail = &head;
+
+  while (a && b) {
+    pool_item<T>* picked;
+
+    if (cmp(b->value, a->value)) {
+      picked = a;
+      a = a->next;
+    } else {
+      picked = b;
+      b = b->next;
+    }
+
+    picked->prev = prev;
+    prev = picked;
+
+    *tail = picked;
+    tail = &picked->next;
+  }
+
+  pool_item<T>* rem = a ? a : b;
+  *tail = rem;
+
+  if (rem) rem->prev = prev;
+
+  return head;
+}
+
+template <typename T, typename Compare>
+static pool_item<T>* __pool_merge_sort(pool_item<T>* head, Compare& cmp) {
+  if (!head || !head->next) return head;
+
+  pool_item<T>* slow = head;
+  pool_item<T>* fast = head->next;
+
+  while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+  }
+
+  pool_item<T>* mid = slow->next;
+  slow->next = nullptr;
+
+  pool_item<T>* left = __pool_merge_sort(head, cmp);
+  pool_item<T>* right = __pool_merge_sort(mid, cmp);
+
+  return __pool_merge_sort_merge(left, right, cmp);
+}
 
 template <typename T>
 struct pool_page {
@@ -215,6 +269,22 @@ class pool_fixed;
     } \
     pool_item<T>* used_ptr() { \
       return use_ptr; \
+    } \
+    \
+    template <typename COMPARE = std::less<T>> \
+    void sort(COMPARE cmp = COMPARE()) { \
+      if(!use_ptr) return; \
+      \
+      use_ptr = __pool_merge_sort(use_ptr, cmp); \
+      \
+      if(use_ptr) use_ptr->prev = nullptr; \
+      \
+      for(auto* i = use_ptr; i != nullptr; i = i->next) \
+        if(i->next == nullptr) last_ptr = i; \
+    } \
+    \
+    void rsort() { \
+      sort(std::greater<T>()); \
     }
 
 template <typename T, bool FORCE_TRIVIAL_COPY = false>

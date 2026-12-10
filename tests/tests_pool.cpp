@@ -355,4 +355,41 @@ int main() {
     assert(first.used() == 3 && *first.begin() == 1 &&
       *first.rbegin() == 3);
   }
+
+  // ------------------------------------------------------------------
+  // Sorting 
+  // ------------------------------------------------------------------
+  {
+    apc::pool<int> list;
+    std::string result;
+    
+    for(auto& i : {8,5,1,9,4,7,0,3,2,6}) list.allocate_new(i);
+
+    {
+      list.sort();
+
+      for(auto&i : list) result += std::to_string(i);
+
+      assert(result == "0123456789");
+
+      result = "";
+      for(auto it = list.rbegin(); it != list.rend(); ++it) result += std::to_string(*it);
+
+      assert(result == "9876543210");
+    }
+
+    {
+      list.rsort();
+
+      result = "";
+      for(auto&i : list) result += std::to_string(i);
+
+      assert(result == "9876543210");
+
+      result = "";
+      for(auto it = list.rbegin(); it != list.rend(); ++it) result += std::to_string(*it);
+
+      assert(result == "0123456789");
+    }
+  }
 }
