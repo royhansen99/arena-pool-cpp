@@ -15,6 +15,7 @@
 #include <type_traits>
 #include <cstring>
 #include <utility>
+#include <functional>
 #include "./rapidhash.h"
 
 // Helper for clearing padding when using struct keys. Should work on
@@ -43,6 +44,59 @@ struct hashmap_item {
   hashmap_item<T, S>* next = nullptr;
   hashmap_item<T, S>* prev = nullptr;
 };
+
+template <typename T, size_t S, typename Compare>
+static hashmap_item<T, S>* __hashmap_merge_sort_merge(hashmap_item<T, S>* a, hashmap_item<T, S>* b, Compare& cmp) {
+  hashmap_item<T, S>* head = nullptr;
+  hashmap_item<T, S>* prev = nullptr;
+  hashmap_item<T, S>** tail = &head;
+
+  while (a && b) {
+    hashmap_item<T, S>* picked;
+
+    if (cmp(b->key, a->key)) {
+      picked = a;
+      a = a->next;
+    } else {
+      picked = b;
+      b = b->next;
+    }
+
+    picked->prev = prev;
+    prev = picked;
+
+    *tail = picked;
+    tail = &picked->next;
+  }
+
+  hashmap_item<T, S>* rem = a ? a : b;
+  *tail = rem;
+
+  if (rem) rem->prev = prev;
+
+  return head;
+}
+
+template <typename T, size_t S, typename Compare>
+static hashmap_item<T, S>* __hashmap_merge_sort(hashmap_item<T, S>* head, Compare& cmp) {
+  if (!head || !head->next) return head;
+
+  hashmap_item<T, S>* slow = head;
+  hashmap_item<T, S>* fast = head->next;
+
+  while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+  }
+
+  hashmap_item<T, S>* mid = slow->next;
+  slow->next = nullptr;
+
+  hashmap_item<T, S>* left = __hashmap_merge_sort(head, cmp);
+  hashmap_item<T, S>* right = __hashmap_merge_sort(mid, cmp);
+
+  return __hashmap_merge_sort_merge(left, right, cmp);
+}
 
 template <typename T, size_t S>
 struct hashmap_page {
@@ -282,6 +336,33 @@ struct hashmap_page {
         &(*it)) \
       )->key \
     ); \
+  } \
+  void sort() { \
+    if(!first) return; \
+    \
+    auto cmp = [](char* a, char* b) { \
+      return memcmp(a, b, S) < 0; \
+    }; \
+    first = __hashmap_merge_sort(first, cmp); \
+    \
+    if(first) first->prev = nullptr; \
+    \
+    for(auto* i = first; i != nullptr; i = i->next) \
+      if(i->next == nullptr) last = i; \
+  } \
+  \
+  void rsort() { \
+    if(!first) return; \
+    \
+    auto cmp = [](char* a, char* b) { \
+      return memcmp(a, b, S) > 0 ; \
+    }; \
+    first = __hashmap_merge_sort(first, cmp); \
+    \
+    if(first) first->prev = nullptr; \
+    \
+    for(auto* i = first; i != nullptr; i = i->next) \
+      if(i->next == nullptr) last = i; \
   }
 
 template <typename T, size_t S, bool FORCE_TRIVIAL_COPY = false, bool STRING_KEY = false>

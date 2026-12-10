@@ -306,6 +306,41 @@ int main() {
       &*third.rbegin() != &*fifth.rbegin()); 
   }
 
+  // Sorting
+  {
+    apc::hashmap<int, sizeof(int)> list;
+    std::string result;
+    
+    for(auto i : {8,5,1,9,4,7,0,3,2,6}) list.insert(&i, i);
+
+    {
+      list.sort();
+
+      for(auto&i : list) result += std::to_string(i);
+
+      assert(result == "0123456789");
+
+      result = "";
+      for(auto it = list.rbegin(); it != list.rend(); ++it) result += std::to_string(*it);
+
+      assert(result == "9876543210");
+    }
+
+    {
+      list.rsort();
+
+      result = "";
+      for(auto&i : list) result += std::to_string(i);
+
+      assert(result == "9876543210");
+
+      result = "";
+      for(auto it = list.rbegin(); it != list.rend(); ++it) result += std::to_string(*it);
+
+      assert(result == "0123456789");
+    }
+  }
+
   // String keys (char-array).
   //
   // Will automatically zero-out remaining bytes for
