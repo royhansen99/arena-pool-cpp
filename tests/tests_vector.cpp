@@ -572,7 +572,7 @@ int main() {
     apc::vector<std::unique_ptr<char[]>> arr;
 
     std::unique_ptr<char[]> str(new char[20]);
-    strcpy(str.get(), "Hello world!!");
+    strncpy(str.get(), "Hello world!!", 20);
 
     arr.push(std::move(str));
 

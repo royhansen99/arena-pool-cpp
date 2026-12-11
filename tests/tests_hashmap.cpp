@@ -4,6 +4,7 @@
 #include "../src/hashmap.h"
 #include "../src/string.h"
 #include <cassert>
+#include <string>
 #include <cstring>
 #include <iostream>
 

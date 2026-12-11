@@ -806,7 +806,7 @@ public:
 
         if(new_buffer) {
           if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
-            memcpy(new_buffer, this->buffer, sizeof(T) * copy_size);
+            memcpy(static_cast<void*>(new_buffer), this->buffer, sizeof(T) * copy_size);
           else { 
             for(size_t i = 0; i < used; i++) {
               if(i < copy_size) new (&new_buffer[i]) T(std::move(this->buffer[i]));

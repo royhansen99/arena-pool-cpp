@@ -165,7 +165,7 @@ public:
     if(!new_item) return nullptr;
 
     if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
-      memcpy(new_item, item, sizeof(T) * size);
+      memcpy(static_cast<void*>(new_item), item, sizeof(T) * size);
     else {
       for(size_t i = 0; i < size; i++)
         new (&new_item[i]) T(item[i]);

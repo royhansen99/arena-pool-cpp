@@ -34,10 +34,10 @@ int main() {
       assert(arena.size() == 500 && arena.used() == 0);
 
       char* name = arena.allocate_size<char>(20);
-      strcpy(name, "John Doe");
+      strncpy(name, "John Doe", 20);
 
       char* country = arena.allocate_size<char>(20);
-      strcpy(country, "England");
+      strncpy(country, "England", 20);
 
       assert(
         strcmp(country, "England") == 0 &&
@@ -168,10 +168,10 @@ int main() {
 
     for(int i = 0; i < 500; i++) {
       char* a = child_arena.allocate_size<char>(20);
-      strcpy(a, "testing something!");
+      strncpy(a, "testing something!", 20);
 
       char* b = child_arena.allocate_size<char>(20);
-      strcpy(b, "something else..");
+      strncpy(b, "something else..", 20);
 
       int* c = child_arena.allocate_size<int>(10);
       c[0] = 22;
@@ -263,10 +263,10 @@ int main() {
       assert(arena.used() == 0);
 
       char* name = arena.allocate_size<char>(20);
-      strcpy(name, "John Doe");
+      strncpy(name, "John Doe", 20);
 
       char* country = arena.allocate_size<char>(20);
-      strcpy(country, "England");
+      strncpy(country, "England", 20);
 
       assert(
         strcmp(country, "England") == 0 &&
@@ -304,10 +304,10 @@ int main() {
       assert(arena.used() == 0);
 
       char* name = arena.allocate_size<char>(20);
-      strcpy(name, "John Doe");
+      strncpy(name, "John Doe", 20);
 
       char* country = arena.allocate_size<char>(20);
-      strcpy(country, "England");
+      strncpy(country, "England", 20);
 
       assert(
         strcmp(country, "England") == 0 &&
