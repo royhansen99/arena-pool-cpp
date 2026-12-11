@@ -17,6 +17,7 @@
 #include <cstring>
 #include <new>
 #include <functional>
+#include <algorithm>
 
 #ifdef APC_VECTOR_INTEROP 
 #include <vector>
@@ -78,6 +79,12 @@ static void __vector_qsort(T* list, int low, int high, COMPARE& cmp) {
     __vector_qsort<T, FORCE_TRIVIAL_COPY>(list, pi + 1, high, cmp);
   }
 }
+
+template <typename T, bool FORCE_TRIVIAL_COPY = false>
+class vector;
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE>
+static void __vector_merge_sort(T* arr, size_t count, COMPARE& cmp);
 
 template <typename T, bool FORCE_TRIVIAL_COPY = false>
 class ivector {
@@ -416,12 +423,22 @@ public:
   void sort(COMPARE cmp = COMPARE()) {
     if(this->next != this->buffer)
       __vector_qsort<T, FORCE_TRIVIAL_COPY>(
-        this->buffer, 0, this->used() - 1,
-        cmp); 
+        this->buffer, 0, this->used() - 1, cmp); 
   }
 
   void rsort() {
     sort(std::greater<T>());
+  }
+
+  template <typename COMPARE = std::less<T>>
+  void stable_sort(COMPARE cmp = COMPARE()) {
+    if(this->next != this->buffer)
+      __vector_merge_sort<T, FORCE_TRIVIAL_COPY>(
+        this->buffer, this->used(), cmp);
+  }
+
+  void stable_rsort() {
+    stable_sort(std::greater<T>());
   }
 
   size_t used() const {
@@ -483,7 +500,7 @@ public:
   }
 };
 
-template <typename T, bool FORCE_TRIVIAL_COPY = false>
+template <typename T, bool FORCE_TRIVIAL_COPY>
 class vector final : public ivector<T> {
   #ifdef APC_ARENA
   apc::arena* _arena;
@@ -869,5 +886,102 @@ public:
   }
   #endif
 };
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE>
+static void __vector_merge_sort_merge(T* arr, size_t left, size_t mid,
+  size_t right, apc::vector<T>* tmp1, apc::vector<T>* tmp2, COMPARE& cmp
+) {
+  size_t n1 = mid - left + 1;
+  size_t n2 = right - mid;
+
+  if(tmp1->size() < n1) tmp1->resize(n1);
+  if(tmp2->size() < n2) tmp2->resize(n2);
+
+  // Copy data to temporary vectors
+  for (size_t i = 0; i < n1; i++) {
+    if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+      memcpy(&(*tmp1)[i], &arr[left + i], sizeof(T));
+    else new (&(*tmp1)[i]) T(std::move(arr[left + i]));
+  }
+  for (size_t j = 0; j < n2; j++) {
+    if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+      memcpy(&(*tmp2)[j], &arr[mid + 1 + j], sizeof(T));
+    else new (&(*tmp2)[j]) T(std::move(arr[mid + 1 + j]));
+  }
+
+  size_t i = 0;
+  size_t j = 0;
+  size_t k = left;
+
+  // Merge the temp vectors back into arr
+  while (i < n1 && j < n2) {
+    if (cmp((*tmp1)[i], (*tmp2)[j]) || !cmp((*tmp2)[j], (*tmp1)[i])) {
+      if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+        memcpy(&arr[k], &(*tmp1)[i], sizeof(T));
+      else {
+        arr[k] = std::move((*tmp1)[i]);
+        (*tmp1)[i].~T();
+      }
+
+      i++;
+    } else {
+      if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+        memcpy(&arr[k], &(*tmp2)[j], sizeof(T));
+      else {
+        arr[k] = std::move((*tmp2)[j]);
+        (*tmp2)[j].~T();
+      }
+
+      j++;
+    }
+    k++;
+  }
+
+  // Copy remaining elements of tmp1[] if any
+  while (i < n1) {
+    if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+      memcpy(&arr[k], &(*tmp1)[i], sizeof(T));
+    else {
+      arr[k] = std::move((*tmp1)[i]);
+      (*tmp1)[i].~T();
+    }
+
+    i++;
+    k++;
+  }
+
+  // Copy remaining elements of tmp2[] if any
+  while (j < n2) {
+    if(std::is_trivially_copyable<T>::value || FORCE_TRIVIAL_COPY)
+      memcpy(&arr[k], &(*tmp2)[j], sizeof(T));
+    else {
+      arr[k] = std::move((*tmp2)[j]);
+      (*tmp2)[j].~T();
+    }
+
+    j++;
+    k++;
+  }
+}
+
+template <typename T, bool FORCE_TRIVIAL_COPY, typename COMPARE>
+static void __vector_merge_sort(T* arr, size_t count, COMPARE& cmp) {
+  apc::vector<T> tmp1, tmp2;
+
+  // Iterate through subarrays of increasing size
+  for (size_t currSize = 1; currSize <= count-1; currSize = 2*currSize) {
+    // Pick starting points of different
+    // subarrays of current size
+    for (size_t leftStart = 0; leftStart < count-1; leftStart += 2*currSize) {
+      // Find endpoints of the subarrays to be merged
+      size_t mid = std::min(leftStart + currSize - 1, count-1);
+      size_t rightEnd = std::min(leftStart + 2*currSize - 1, count-1);
+
+      // Merge the subarrays arr[leftStart...mid]
+      // and arr[mid+1...rightEnd]
+      __vector_merge_sort_merge<T, FORCE_TRIVIAL_COPY>(arr, leftStart, mid, rightEnd, &tmp1, &tmp2, cmp);
+    }
+  }
+}
 
 }

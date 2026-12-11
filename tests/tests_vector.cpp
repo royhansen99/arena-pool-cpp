@@ -749,4 +749,59 @@ int main() {
       assert(result == "gfedcba");
     }
   }
+
+  // ------------------------------------------------------------------
+  // Stable sort 
+  // ------------------------------------------------------------------
+  {
+    apc::vector<int> numbers = {5,7,0,10,4,8,9,1,3,2,6};
+    apc::vector<int> arr = numbers;
+    std::string result;
+
+    {
+      arr.stable_sort();
+
+      for(const auto& i : arr) {
+        if(result != "") result += ",";
+
+        result += std::to_string(i); 
+      }
+
+      assert(result == "0,1,2,3,4,5,6,7,8,9,10");
+    }
+
+    result = "";
+    arr = numbers;
+
+    {
+      arr.stable_rsort();
+
+      for(const auto& i : arr) {
+        if(result != "") result += ",";
+
+        result += std::to_string(i); 
+      }
+
+      assert(result == "10,9,8,7,6,5,4,3,2,1,0");
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Stable sort non-trivial apc::str 
+  // ------------------------------------------------------------------
+  {
+    apc::vector<apc::str4> list = {"e", "b", "g", "c", "a", "d", "f"};
+    apc::str32 result;
+
+    list.stable_sort();
+
+    for(const auto& i : list) result += i;
+    assert(result == "abcdefg");
+
+    list.stable_rsort();
+
+    result = "";
+    for(const auto& i : list) result += i;
+    assert(result == "gfedcba");
+  }
 }
